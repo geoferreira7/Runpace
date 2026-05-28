@@ -1,0 +1,29 @@
+import { createBrowserRouter } from "react-router";
+import { Layout } from "./components/Layout";
+import { Home } from "./pages/Home";
+import { CreateTrack } from "./pages/CreateTrack";
+import { Tracks } from "./pages/Tracks";
+import { TrackDetail } from "./pages/TrackDetail";
+import { Challenges } from "./pages/Challenges";
+import { Profile } from "./pages/Profile";
+import { RunningSession } from "./pages/RunningSession";
+import { RunCompleted } from "./pages/RunCompleted";
+import { RunHistory } from "./pages/RunHistory";
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    Component: Layout,
+    children: [
+      { index: true, Component: Home },
+      { path: "criar-pista", Component: CreateTrack },
+      { path: "pistas", Component: Tracks },
+      { path: "pistas/:id", Component: TrackDetail },
+      { path: "desafios", Component: Challenges },
+      { path: "perfil", Component: Profile },
+      { path: "correr/:id", Component: RunningSession },
+      { path: "corrida-concluida/:id", Component: RunCompleted },
+      { path: "historico", Component: RunHistory }
+    ],
+  },
+]);
