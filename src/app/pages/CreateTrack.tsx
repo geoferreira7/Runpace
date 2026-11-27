@@ -1,20 +1,50 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { MapPin, Mountain, Sunset, ArrowLeft } from 'lucide-react';
+import { MapPin, Mountain, Sunset, ArrowLeft, Footprints, Map as MapIcon } from 'lucide-react';
 import { MapPicker } from '../components/MapPicker';
+import { RunRecorder } from '../components/RunRecorder';
+import { addCustomTrack, mockUser } from '../data/mockData';
+
+type RouteCreationMode = 'map' | 'run';
 
 export function CreateTrack() {
   const navigate = useNavigate();
+  const [routeMode, setRouteMode] = useState<RouteCreationMode>('map');
   const [formData, setFormData] = useState({
     name: '',
     distance: '',
     difficulty: 'medio' as 'facil' | 'medio' | 'dificil',
-    terrain: 'Parque'
+    terrain: 'Parque',
   });
-  const [mapPoints, setMapPoints] = useState<any[]>([]);
+  const [mapPoints, setMapPoints] = useState<{ lat: number; lng: number }[]>([]);
+  const [recordedDurationSec, setRecordedDurationSec] = useState(0);
   const [routeError, setRouteError] = useState(false);
 
   const terrainOptions = ['Parque', 'Montanha', 'Praia', 'Urbano', 'Trilha', 'Pista'];
+
+  const handleModeChange = (mode: RouteCreationMode) => {
+    if (mode === routeMode) return;
+    setRouteMode(mode);
+    setMapPoints([]);
+    setFormData((prev) => ({ ...prev, distance: '' }));
+    setRecordedDurationSec(0);
+    setRouteError(false);
+  };
+
+  const handleDistanceChange = useCallback((distance: number) => {
+    setFormData((prev) => ({ ...prev, distance: distance.toFixed(2) }));
+  }, []);
+
+  const handlePointsChange = useCallback((points: { lat: number; lng: number }[]) => {
+    setMapPoints(points);
+    if (points.length >= 2) {
+      setRouteError(false);
+    }
+  }, []);
+
+  const handleDurationChange = useCallback((seconds: number) => {
+    setRecordedDurationSec(seconds);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,19 +52,28 @@ export function CreateTrack() {
       setRouteError(true);
       return;
     }
-    console.log('Nova pista criada:', formData, 'Pontos GPS:', mapPoints);
+
+    const parsedDistance = Math.max(0.1, Number(formData.distance) || 0.1);
+    const bestTimeMinutes =
+      routeMode === 'run' && recordedDurationSec > 0
+        ? Math.max(1, Math.round(recordedDurationSec / 60))
+        : undefined;
+
+    addCustomTrack({
+      id: `custom-${Date.now().toString(36)}`,
+      name: formData.name.trim(),
+      distance: Number(parsedDistance.toFixed(2)),
+      difficulty: formData.difficulty,
+      terrain: formData.terrain,
+      creatorId: mockUser.id,
+      creatorName: mockUser.name,
+      createdAt: new Date(),
+      bestTime: bestTimeMinutes,
+      completions: routeMode === 'run' ? 1 : 0,
+      mapPoints: mapPoints.map((p) => ({ lat: p.lat, lng: p.lng })),
+    });
+
     navigate('/pistas');
-  };
-
-  const handleDistanceFromMap = (distance: number) => {
-    setFormData((prev) => ({ ...prev, distance: distance.toFixed(2) }));
-  };
-
-  const handlePointsChange = (points: any[]) => {
-    setMapPoints(points);
-    if (points.length >= 2) {
-      setRouteError(false);
-    }
   };
 
   return (
@@ -49,14 +88,20 @@ export function CreateTrack() {
             <ArrowLeft size={20} />
             Voltar
           </button>
-          <h1 className="text-2xl sm:text-3xl font-bold mb-1.5 sm:mb-2 text-gray-900 dark:text-slate-100">🎨 Criar Nova Pista</h1>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-slate-400">Projete seu circuito personalizado</p>
+          <h1 className="text-2xl sm:text-3xl font-bold mb-1.5 sm:mb-2 text-gray-900 dark:text-slate-100">
+            🎨 Criar Nova Pista
+          </h1>
+          <p className="text-sm sm:text-base text-gray-600 dark:text-slate-400">
+            Projete seu circuito personalizado
+          </p>
         </div>
 
         {/* Formulário */}
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-md transition-colors">
-            <label className="block mb-2 text-sm font-bold text-gray-900 dark:text-slate-100">Nome da Pista</label>
+            <label className="block mb-2 text-sm font-bold text-gray-900 dark:text-slate-100">
+              Nome da Pista
+            </label>
             <input
               type="text"
               value={formData.name}
@@ -68,10 +113,10 @@ export function CreateTrack() {
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-md transition-colors">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <label className="block text-sm font-bold flex items-center gap-2 text-gray-900 dark:text-slate-100">
                 <MapPin size={18} className="text-purple-600 dark:text-purple-400" />
-                Definir Rota no Mapa GPS
+                Definir Rota da Pista
               </label>
               {formData.distance && Number(formData.distance) > 0 && (
                 <span className="text-xs sm:text-sm font-bold text-purple-600 dark:text-purple-400 tabular-nums">
@@ -80,14 +125,52 @@ export function CreateTrack() {
               )}
             </div>
 
-            <MapPicker
-              onDistanceChange={handleDistanceFromMap}
-              onPointsChange={handlePointsChange}
-            />
+            {/* Seletor do modo de criação da rota */}
+            <div className="grid grid-cols-2 gap-2 p-1 mb-4 bg-gray-100 dark:bg-slate-800 rounded-xl">
+              <button
+                type="button"
+                onClick={() => handleModeChange('map')}
+                className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                  routeMode === 'map'
+                    ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-sm'
+                    : 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                <MapIcon size={16} />
+                <span>Mapear no Mapa</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeChange('run')}
+                className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                  routeMode === 'run'
+                    ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-sm'
+                    : 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                <Footprints size={16} />
+                <span>Gravar Correndo</span>
+              </button>
+            </div>
+
+            {routeMode === 'map' ? (
+              <MapPicker
+                onDistanceChange={handleDistanceChange}
+                onPointsChange={handlePointsChange}
+              />
+            ) : (
+              <RunRecorder
+                onDistanceChange={handleDistanceChange}
+                onPointsChange={handlePointsChange}
+                onDurationChange={handleDurationChange}
+              />
+            )}
 
             {routeError && (
               <p className="mt-3 text-xs sm:text-sm font-medium text-red-600 dark:text-red-400">
-                Marque pelo menos 2 pontos no mapa para traçar a rota.
+                {routeMode === 'map'
+                  ? 'Marque pelo menos 2 pontos no mapa para traçar a rota.'
+                  : 'Inicie a gravação correndo para registrar o percurso antes de criar a pista.'}
               </p>
             )}
           </div>
@@ -103,7 +186,7 @@ export function CreateTrack() {
                 onClick={() => setFormData({ ...formData, difficulty: 'facil' })}
                 className={`py-2.5 px-2 sm:py-3 sm:px-4 rounded-lg border-2 text-xs sm:text-base whitespace-nowrap transition-all ${
                   formData.difficulty === 'facil'
-                    ? 'border-green-500 bg-green-50 dark:bg-green-950/50 text-green-700 dark:text-green-300'
+                    ? 'border-green-500 bg-green-50 dark:bg-green-950/50 text-green-700 dark:text-green-300 font-bold'
                     : 'border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 hover:border-green-300 dark:hover:border-green-700'
                 }`}
               >
@@ -114,7 +197,7 @@ export function CreateTrack() {
                 onClick={() => setFormData({ ...formData, difficulty: 'medio' })}
                 className={`py-2.5 px-2 sm:py-3 sm:px-4 rounded-lg border-2 text-xs sm:text-base whitespace-nowrap transition-all ${
                   formData.difficulty === 'medio'
-                    ? 'border-yellow-500 bg-yellow-50 dark:bg-amber-950/50 text-yellow-800 dark:text-amber-300'
+                    ? 'border-yellow-500 bg-yellow-50 dark:bg-amber-950/50 text-yellow-800 dark:text-amber-300 font-bold'
                     : 'border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 hover:border-yellow-300 dark:hover:border-amber-700'
                 }`}
               >
@@ -125,7 +208,7 @@ export function CreateTrack() {
                 onClick={() => setFormData({ ...formData, difficulty: 'dificil' })}
                 className={`py-2.5 px-2 sm:py-3 sm:px-4 rounded-lg border-2 text-xs sm:text-base whitespace-nowrap transition-all ${
                   formData.difficulty === 'dificil'
-                    ? 'border-red-500 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300'
+                    ? 'border-red-500 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 font-bold'
                     : 'border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 hover:border-red-300 dark:hover:border-red-700'
                 }`}
               >
@@ -147,7 +230,7 @@ export function CreateTrack() {
                   onClick={() => setFormData({ ...formData, terrain })}
                   className={`py-2.5 px-2 sm:py-3 sm:px-4 rounded-lg border-2 text-xs sm:text-base transition-all ${
                     formData.terrain === terrain
-                      ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-medium'
+                      ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-bold'
                       : 'border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 hover:border-purple-300 dark:hover:border-purple-700'
                   }`}
                 >

@@ -334,3 +334,43 @@ export const allAchievements: Achievement[] = [
   { id: '7', name: 'Persistente', description: 'Corra 7 dias seguidos', icon: '🔥' },
   { id: '8', name: 'Mestre', description: 'Alcance o nível 50', icon: '👑' }
 ];
+
+const CUSTOM_TRACKS_STORAGE_KEY = 'runpace-custom-tracks';
+
+try {
+  if (typeof window !== 'undefined') {
+    const savedRaw = window.localStorage.getItem(CUSTOM_TRACKS_STORAGE_KEY);
+    if (savedRaw) {
+      const savedTracks = JSON.parse(savedRaw) as Track[];
+      if (Array.isArray(savedTracks)) {
+        for (const t of savedTracks.reverse()) {
+          if (!mockTracks.some((existing) => existing.id === t.id)) {
+            mockTracks.unshift({
+              ...t,
+              createdAt: new Date(t.createdAt),
+            });
+          }
+        }
+      }
+    }
+  }
+} catch {
+  // Ignore invalid storage entries
+}
+
+export function addCustomTrack(track: Track): void {
+  mockTracks.unshift(track);
+  try {
+    if (typeof window !== 'undefined') {
+      const savedRaw = window.localStorage.getItem(CUSTOM_TRACKS_STORAGE_KEY);
+      const currentSaved: Track[] = savedRaw ? JSON.parse(savedRaw) : [];
+      window.localStorage.setItem(
+        CUSTOM_TRACKS_STORAGE_KEY,
+        JSON.stringify([track, ...currentSaved])
+      );
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
