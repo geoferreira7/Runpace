@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useOutlet } from 'react-router';
-import { Home, Map, Trophy, User, Plus, Moon, Sun } from 'lucide-react';
+import { Home, Map, Trophy, User, Plus, Moon, Sun, MessageCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTheme } from '../context/ThemeContext';
+import { useChat } from '../context/ChatContext';
 
 const navItems = [
   {
@@ -56,6 +57,7 @@ export function Layout() {
   const location = useLocation();
   const outlet = useOutlet();
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { totalUnread } = useChat();
 
   const currentIndex = navItems.findIndex((item) => item.isActive(location.pathname));
   const prevStateRef = useRef({ index: currentIndex, path: location.pathname });
@@ -67,7 +69,18 @@ export function Layout() {
     } else if (location.pathname !== prevStateRef.current.path) {
       direction = location.pathname.length >= prevStateRef.current.path.length ? 1 : -1;
     }
+  } else if (prevStateRef.current.path.startsWith('/chat') && !location.pathname.startsWith('/chat')) {
+    direction = -1;
+  } else if (
+    location.pathname.startsWith('/chat') &&
+    prevStateRef.current.path.startsWith('/chat/') &&
+    location.pathname === '/chat'
+  ) {
+    direction = -1;
   }
+
+  const isChatRoute = location.pathname === '/chat' || location.pathname.startsWith('/chat/');
+  const isRunningRoute = location.pathname.startsWith('/correr/');
 
   useEffect(() => {
     prevStateRef.current = { index: currentIndex, path: location.pathname };
@@ -112,6 +125,23 @@ export function Layout() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* Floating Chat Bubble */}
+      {!isChatRoute && !isRunningRoute && (
+        <Link
+          to="/chat"
+          aria-label="Abrir chat"
+          title="Chat com grupos e amizades"
+          className="fixed right-4 bottom-20 sm:right-6 sm:bottom-22 z-40 size-14 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+        >
+          <MessageCircle size={25} strokeWidth={2.2} />
+          {totalUnread > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900 tabular-nums shadow-sm">
+              {totalUnread > 9 ? '9+' : totalUnread}
+            </span>
+          )}
+        </Link>
+      )}
 
       {/* Navigation Bar */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-gray-200 dark:border-slate-800 shadow-lg transition-colors duration-200">

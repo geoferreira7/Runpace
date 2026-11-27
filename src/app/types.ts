@@ -99,3 +99,42 @@ export interface Achievement {
   icon: string;
   unlockedAt?: Date;
 }
+
+export interface FriendRunner {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  level: number;
+  favoriteTerrain: string;
+  status: 'amigo' | 'sugestao';
+  roomId: string;
+}
+
+export interface ChatGroup {
+  id: string;
+  name: string;
+  description: string;
+  trackName?: string;
+  memberIds: string[];
+  createdBy: string;
+  createdAt: string;
+  roomId: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  clientId?: string;
+  roomId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface ChatStatePayload {
+  friends: FriendRunner[];
+  groups: ChatGroup[];
+  messagesByRoom: Record<string, ChatMessage[]>;
+}
+

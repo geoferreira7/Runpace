@@ -9,6 +9,7 @@ import { Profile } from "./pages/Profile";
 import { RunningSession } from "./pages/RunningSession";
 import { RunCompleted } from "./pages/RunCompleted";
 import { RunHistory } from "./pages/RunHistory";
+import { Chat } from "./pages/Chat";
 
 export const router = createBrowserRouter([
   {
@@ -20,6 +21,8 @@ export const router = createBrowserRouter([
       { path: "pistas", Component: Tracks },
       { path: "pistas/:id", Component: TrackDetail },
       { path: "desafios", Component: Challenges },
+      { path: "chat", Component: Chat },
+      { path: "chat/:roomId", Component: Chat },
       { path: "perfil", Component: Profile },
       { path: "correr/:id", Component: RunningSession },
       { path: "corrida-concluida/:id", Component: RunCompleted },
