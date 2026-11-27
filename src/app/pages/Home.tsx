@@ -2,161 +2,135 @@ import { Link } from 'react-router';
 import { Trophy, MapPin, Zap, Award, TrendingUp } from 'lucide-react';
 import { mockUser, mockTracks } from '../data/mockData';
 import { motion } from 'motion/react';
+import { TrackLeaderboardAvatars } from '../components/TrackLeaderboardAvatars';
+import { UserAvatar } from '../components/UserAvatar';
 
 export function Home() {
   const xpToNextLevel = ((mockUser.level + 1) * 1000) - mockUser.xp;
   const xpProgress = (mockUser.xp / ((mockUser.level + 1) * 1000)) * 100;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
       {/* Header com perfil */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-6 text-white shadow-xl"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-4">
-            <div className="text-5xl">{mockUser.avatar}</div>
-            <div>
-              <h2 className="text-2xl">Olá, {mockUser.name}!</h2>
-              <div className="flex items-center gap-2 text-purple-100">
-                <Zap size={16} />
+      <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl">
+        <div className="flex items-center gap-3 sm:gap-4 mb-4">
+          <UserAvatar
+            src={mockUser.avatar}
+            name={mockUser.name}
+            className="size-12 sm:size-14 shrink-0 ring-2 ring-white/40 shadow-md"
+            fallbackTextClassName="text-lg sm:text-xl"
+          />
+          <div className="min-w-0 flex-1 flex items-center justify-between gap-2.5 sm:gap-4">
+            <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+              <h2 className="text-[15px] sm:text-xl font-bold leading-tight truncate">
+                Olá, {mockUser.name}!
+              </h2>
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm text-purple-100 font-bold tabular-nums">
+                <Zap size={14} className="shrink-0 text-yellow-300" />
                 <span>Nível {mockUser.level}</span>
               </div>
             </div>
+            <Link 
+              to="/perfil"
+              className="inline-flex items-center justify-center px-3.5 sm:px-4 min-h-[44px] bg-white/20 rounded-full hover:bg-white/30 transition-colors text-xs sm:text-sm font-medium whitespace-nowrap shrink-0"
+            >
+              Ver Perfil
+            </Link>
           </div>
-          <Link 
-            to="/perfil"
-            className="px-4 py-2 bg-white/20 rounded-full hover:bg-white/30 transition-colors"
-          >
-            Ver Perfil
-          </Link>
         </div>
 
         {/* Barra de XP */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span>{mockUser.xp} XP</span>
-            <span>{xpToNextLevel} XP para o nível {mockUser.level + 1}</span>
+        <div className="space-y-1.5 sm:space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">
+            <span className="font-bold whitespace-nowrap">{mockUser.xp} XP</span>
+            <span className="text-purple-100 text-right">{xpToNextLevel} XP para o nível {mockUser.level + 1}</span>
           </div>
           <div className="h-3 bg-white/20 rounded-full overflow-hidden">
             <motion.div 
               initial={{ width: 0 }}
               animate={{ width: `${xpProgress}%` }}
-              transition={{ duration: 1, delay: 0.3 }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
               className="h-full bg-gradient-to-r from-yellow-300 to-orange-400"
             />
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Estatísticas rápidas */}
-      <div className="grid grid-cols-3 gap-4">
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-          className="bg-white rounded-2xl p-4 shadow-md"
-        >
-          <div className="flex flex-col items-center">
-            <MapPin className="text-blue-600 mb-2" size={24} />
-            <div className="text-2xl">{mockUser.totalDistance.toFixed(1)}</div>
-            <div className="text-xs text-gray-600">km total</div>
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-md transition-colors">
+          <div className="flex flex-col items-center text-center">
+            <MapPin className="text-blue-600 dark:text-blue-400 mb-1.5 sm:mb-2" size={22} />
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{mockUser.totalDistance.toFixed(1)}</div>
+            <div className="text-xs text-gray-600 dark:text-slate-400">km total</div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white rounded-2xl p-4 shadow-md"
-        >
-          <div className="flex flex-col items-center">
-            <Trophy className="text-yellow-600 mb-2" size={24} />
-            <div className="text-2xl">{mockUser.achievements.length}</div>
-            <div className="text-xs text-gray-600">conquistas</div>
+        <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-md transition-colors">
+          <div className="flex flex-col items-center text-center">
+            <Trophy className="text-yellow-600 dark:text-amber-400 mb-1.5 sm:mb-2" size={22} />
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{mockUser.achievements.length}</div>
+            <div className="text-xs text-gray-600 dark:text-slate-400">conquistas</div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3 }}
-          className="bg-white rounded-2xl p-4 shadow-md"
-        >
-          <div className="flex flex-col items-center">
-            <Award className="text-purple-600 mb-2" size={24} />
-            <div className="text-2xl">{mockUser.level}</div>
-            <div className="text-xs text-gray-600">nível</div>
+        <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-md transition-colors">
+          <div className="flex flex-col items-center text-center">
+            <Award className="text-purple-600 dark:text-purple-400 mb-1.5 sm:mb-2" size={22} />
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{mockUser.level}</div>
+            <div className="text-xs text-gray-600 dark:text-slate-400">nível</div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Pistas em destaque */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl flex items-center gap-2">
-            <TrendingUp className="text-purple-600" />
+        <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+          <h3 className="text-lg sm:text-xl font-bold flex items-center gap-2 text-gray-900 dark:text-slate-100">
+            <TrendingUp className="shrink-0 text-purple-600 dark:text-purple-400" size={20} />
             Pistas em Destaque
           </h3>
-          <Link to="/pistas" className="text-purple-600 text-sm hover:underline">
+          <Link to="/pistas" className="text-purple-600 dark:text-purple-400 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 hover:underline">
             Ver todas
           </Link>
         </div>
 
         <div className="space-y-3">
-          {mockTracks.slice(0, 3).map((track, index) => (
-            <motion.div
+          {mockTracks.slice(0, 3).map((track) => (
+            <Link
               key={track.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.4 + index * 0.1 }}
+              to={`/pistas/${track.id}`}
+              className="block bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-4 shadow-md hover:shadow-lg transition-all"
             >
-              <Link 
-                to={`/pistas/${track.id}`}
-                className="block bg-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-shadow"
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <h4 className="font-medium">{track.name}</h4>
-                    <p className="text-sm text-gray-600">por {track.creatorName}</p>
-                  </div>
-                  <span className={`px-3 py-1 rounded-full text-xs ${
-                    track.difficulty === 'facil' ? 'bg-green-100 text-green-700' :
-                    track.difficulty === 'medio' ? 'bg-yellow-100 text-yellow-700' :
-                    'bg-red-100 text-red-700'
-                  }`}>
-                    {track.difficulty === 'facil' ? 'Fácil' : track.difficulty === 'medio' ? 'Médio' : 'Difícil'}
-                  </span>
+              <div className="flex justify-between items-start gap-3 mb-2.5">
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-base text-gray-900 dark:text-slate-100 truncate">{track.name}</h4>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-slate-400 truncate">por {track.creatorName}</p>
                 </div>
-                <div className="flex gap-4 text-sm text-gray-600">
-                  <span>📍 {track.distance} km</span>
-                  <span>🏔️ {track.terrain}</span>
-                  <span>✅ {track.completions} conclusões</span>
-                </div>
-              </Link>
-            </motion.div>
+                <span className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 ${
+                  track.difficulty === 'facil' ? 'bg-green-100 dark:bg-green-950/70 text-green-700 dark:text-green-300' :
+                  track.difficulty === 'medio' ? 'bg-yellow-100 dark:bg-amber-950/70 text-yellow-700 dark:text-amber-300' :
+                  'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300'
+                }`}>
+                  {track.difficulty === 'facil' ? 'Fácil' : track.difficulty === 'medio' ? 'Médio' : 'Difícil'}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs sm:text-sm text-gray-600 dark:text-slate-400 mb-3">
+                <span className="whitespace-nowrap">📍 {track.distance} km</span>
+                <span className="whitespace-nowrap">🏔️ {track.terrain}</span>
+                <span className="whitespace-nowrap">✅ {track.completions} conclusões</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-gray-100 dark:border-slate-800">
+                <span className="text-xs text-gray-500 dark:text-slate-400 font-medium flex items-center gap-1 whitespace-nowrap">
+                  <Trophy size={13} className="shrink-0 text-amber-500" />
+                  Líderes da pista
+                </span>
+                <TrackLeaderboardAvatars track={track} />
+              </div>
+            </Link>
           ))}
         </div>
       </div>
-
-      {/* Call to action */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7 }}
-      >
-        <Link
-          to="/criar-pista"
-          className="block bg-gradient-to-r from-orange-500 to-pink-600 rounded-2xl p-6 text-white shadow-xl hover:shadow-2xl transition-shadow"
-        >
-          <h3 className="text-xl mb-2">🎨 Crie sua própria pista!</h3>
-          <p className="text-white/90">
-            Projete um circuito personalizado e desafie outros corredores
-          </p>
-        </Link>
-      </motion.div>
     </div>
   );
 }

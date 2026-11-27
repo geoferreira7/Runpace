@@ -6,7 +6,7 @@ export const mockUser: User = {
   level: 12,
   xp: 2450,
   totalDistance: 145.8,
-  avatar: '🏃‍♂️',
+  avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
   achievements: [
     {
       id: '1',
@@ -50,6 +50,29 @@ export const mockTracks: Track[] = [
       { id: 'cp2', name: 'Mirante do Vale', distance: 2.2, description: 'Vista panorâmica' },
       { id: 'cp3', name: 'Pico da Montanha', distance: 3.8, description: 'Ponto mais alto' },
       { id: 'cp4', name: 'Descida Final', distance: 5.0 }
+    ],
+    topRunners: [
+      {
+        id: 'r1',
+        name: 'Speed Runner',
+        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        time: 35,
+        rank: 1
+      },
+      {
+        id: 'r2',
+        name: 'Runner Pro',
+        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+        time: 38,
+        rank: 2
+      },
+      {
+        id: 'r3',
+        name: 'City Runner',
+        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+        time: 42,
+        rank: 3
+      }
     ]
   },
   {
@@ -68,6 +91,29 @@ export const mockTracks: Track[] = [
       { id: 'cp1', name: 'Portão Principal', distance: 0 },
       { id: 'cp2', name: 'Lago Central', distance: 1.6, description: 'Zona de descanso' },
       { id: 'cp3', name: 'Bosque das Árvores', distance: 2.5 }
+    ],
+    topRunners: [
+      {
+        id: 'r4',
+        name: 'Camila Rocha',
+        avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+        time: 18,
+        rank: 1
+      },
+      {
+        id: 'r5',
+        name: 'Lucas Silva',
+        avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+        time: 19,
+        rank: 2
+      },
+      {
+        id: 'r6',
+        name: 'Beatriz Ramos',
+        avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
+        time: 21,
+        rank: 3
+      }
     ]
   },
   {
@@ -87,6 +133,29 @@ export const mockTracks: Track[] = [
       { id: 'cp2', name: 'Avenida Principal', distance: 2.5 },
       { id: 'cp3', name: 'Ponte do Rio', distance: 4.5 },
       { id: 'cp4', name: 'Parque Municipal', distance: 6.2 }
+    ],
+    topRunners: [
+      {
+        id: 'r7',
+        name: 'Gabriel Souza',
+        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+        time: 48,
+        rank: 1
+      },
+      {
+        id: 'r8',
+        name: 'Juliana Dias',
+        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
+        time: 51,
+        rank: 2
+      },
+      {
+        id: 'r9',
+        name: 'Felipe Santos',
+        avatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
+        time: 53,
+        rank: 3
+      }
     ]
   },
   {
@@ -106,6 +175,29 @@ export const mockTracks: Track[] = [
       { id: 'cp2', name: 'Pier dos Pescadores', distance: 2.0 },
       { id: 'cp3', name: 'Ponta das Rochas', distance: 4.5 },
       { id: 'cp4', name: 'Retorno', distance: 6.5 }
+    ],
+    topRunners: [
+      {
+        id: 'r10',
+        name: 'Runner Pro',
+        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+        time: 40,
+        rank: 1
+      },
+      {
+        id: 'r11',
+        name: 'Mariana Costa',
+        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+        time: 42,
+        rank: 2
+      },
+      {
+        id: 'r12',
+        name: 'Rodrigo Lima',
+        avatarUrl: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
+        time: 45,
+        rank: 3
+      }
     ]
   }
 ];

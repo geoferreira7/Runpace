@@ -8,6 +8,14 @@ export interface User {
   avatar: string;
 }
 
+export interface TrackRunner {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  time?: number; // em minutos
+  rank: number;
+}
+
 export interface Track {
   id: string;
   name: string;
@@ -22,6 +30,7 @@ export interface Track {
   elevation?: number; // ganho de elevação em metros
   checkpoints?: Checkpoint[];
   mapPoints?: MapPoint[];
+  topRunners?: TrackRunner[];
 }
 
 export interface Checkpoint {

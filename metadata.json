@@ -1,0 +1,6 @@
+{
+  "name": "RUNPACE",
+  "description": "Create and race on custom tracks in an engaging gamified environment, perfect for racing enthusiasts looking to challenge friends and improve skills.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

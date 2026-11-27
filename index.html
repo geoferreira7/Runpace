@@ -9,7 +9,19 @@
       <meta name="description" content="Create and race on custom tracks in an engaging gamified environment, perfect for racing enthusiasts looking to challenge friends and improve skills." />
       <meta name="robots" content="noindex, nofollow" />
       <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
-      
+      <script>
+        (function() {
+          try {
+            var stored = localStorage.getItem('runpace-theme');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var isDark = stored === 'dark' || (stored === 'system' && prefersDark);
+            if (isDark) {
+              document.documentElement.classList.add('dark');
+              document.documentElement.style.colorScheme = 'dark';
+            }
+          } catch (e) {}
+        })();
+      </script>
     </head>
 
     <body>

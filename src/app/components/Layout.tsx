@@ -1,80 +1,153 @@
-import { Outlet, Link, useLocation } from 'react-router';
-import { Home, Map, Trophy, User, Plus } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useOutlet } from 'react-router';
+import { Home, Map, Trophy, User, Plus, Moon, Sun } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useTheme } from '../context/ThemeContext';
+
+const navItems = [
+  {
+    to: '/',
+    label: 'Início',
+    icon: Home,
+    isActive: (path: string) => path === '/',
+  },
+  {
+    to: '/pistas',
+    label: 'Pistas',
+    icon: Map,
+    isActive: (path: string) => path === '/pistas' || path.startsWith('/pistas/'),
+  },
+  {
+    to: '/criar-pista',
+    label: 'Criar',
+    icon: Plus,
+    isActive: (path: string) => path === '/criar-pista',
+  },
+  {
+    to: '/desafios',
+    label: 'Desafios',
+    icon: Trophy,
+    isActive: (path: string) => path === '/desafios',
+  },
+  {
+    to: '/perfil',
+    label: 'Perfil',
+    icon: User,
+    isActive: (path: string) => path === '/perfil' || path === '/historico',
+  },
+];
+
+const pageVariants = {
+  enter: (direction: number) => ({
+    x: direction * 18,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (direction: number) => ({
+    x: direction * -18,
+    opacity: 0,
+  }),
+};
 
 export function Layout() {
   const location = useLocation();
+  const outlet = useOutlet();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
-  const isActive = (path: string) => {
-    return location.pathname === path;
-  };
+  const currentIndex = navItems.findIndex((item) => item.isActive(location.pathname));
+  const prevStateRef = useRef({ index: currentIndex, path: location.pathname });
+
+  let direction = 1;
+  if (currentIndex !== -1 && prevStateRef.current.index !== -1) {
+    if (currentIndex !== prevStateRef.current.index) {
+      direction = currentIndex > prevStateRef.current.index ? 1 : -1;
+    } else if (location.pathname !== prevStateRef.current.path) {
+      direction = location.pathname.length >= prevStateRef.current.path.length ? 1 : -1;
+    }
+  }
+
+  useEffect(() => {
+    prevStateRef.current = { index: currentIndex, path: location.pathname };
+  }, [currentIndex, location.pathname]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-cyan-50">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-cyan-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-gray-900 dark:text-slate-100 transition-colors duration-200">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">🏃</span>
-            <h1 className="text-xl">RunPace</h1>
+      <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-gray-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
+        <div className="max-w-7xl mx-auto px-6 py-3">
+          <div className="flex items-center justify-between gap-8">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900 dark:text-slate-100 whitespace-nowrap shrink-0 font-[Arial]">
+              RunPace
+            </h1>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolvedTheme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              title={resolvedTheme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            >
+              {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto pb-20">
-        <Outlet />
+      <div className="relative max-w-7xl mx-auto pb-24 overflow-x-hidden">
+        <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+          <motion.div
+            key={location.pathname}
+            custom={direction}
+            variants={pageVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="w-full"
+          >
+            {outlet}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg">
-        <div className="max-w-7xl mx-auto px-4">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-gray-200 dark:border-slate-800 shadow-lg transition-colors duration-200">
+        <div className="max-w-7xl mx-auto px-2 sm:px-4">
           <div className="flex justify-around items-center h-16">
-            <Link
-              to="/"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                isActive('/') ? 'text-purple-600' : 'text-gray-600 hover:text-purple-500'
-              }`}
-            >
-              <Home size={24} />
-              <span className="text-xs">Início</span>
-            </Link>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = item.isActive(location.pathname);
 
-            <Link
-              to="/pistas"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                isActive('/pistas') ? 'text-purple-600' : 'text-gray-600 hover:text-purple-500'
-              }`}
-            >
-              <Map size={24} />
-              <span className="text-xs">Pistas</span>
-            </Link>
-
-            <Link
-              to="/criar-pista"
-              className="flex flex-col items-center gap-1 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg transform hover:scale-105 transition-transform"
-            >
-              <Plus size={28} />
-              <span className="text-xs">Criar</span>
-            </Link>
-
-            <Link
-              to="/desafios"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                isActive('/desafios') ? 'text-purple-600' : 'text-gray-600 hover:text-purple-500'
-              }`}
-            >
-              <Trophy size={24} />
-              <span className="text-xs">Desafios</span>
-            </Link>
-
-            <Link
-              to="/perfil"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                isActive('/perfil') ? 'text-purple-600' : 'text-gray-600 hover:text-purple-500'
-              }`}
-            >
-              <User size={24} />
-              <span className="text-xs">Perfil</span>
-            </Link>
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex flex-col items-center justify-center gap-0.5 min-w-[64px] sm:min-w-[78px] h-12 px-3 rounded-full transition-colors duration-150 ${
+                    active
+                      ? 'text-white'
+                      : 'text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="nav-active-pill"
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 shadow-md"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center justify-center">
+                    <Icon size={21} strokeWidth={active ? 2.4 : 1.9} />
+                  </span>
+                  <span className={`relative z-10 text-[11px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </nav>
