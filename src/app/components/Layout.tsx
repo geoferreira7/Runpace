@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
 import { UserAvatar } from './UserAvatar';
+import runpaceLogoMark from '../../assets/images/runpace_logo_mark_transparent.png';
 
 const navItems = [
   {
@@ -95,37 +96,20 @@ export function Layout() {
       <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-gray-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6 py-3">
           <div className="flex items-center justify-between gap-8">
-            <h1 className="text-xl font-bold tracking-tight text-gray-900 dark:text-slate-100 whitespace-nowrap shrink-0 font-[Arial]">
-              RunPace
-            </h1>
+            <Link
+              to="/"
+              aria-label="RunPace - Início"
+              className="inline-flex items-center min-h-[44px] px-1 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            >
+              <img
+                src={runpaceLogoMark}
+                alt="RunPace"
+                referrerPolicy="no-referrer"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+            </Link>
 
             <div className="flex items-center gap-2">
-              <Link
-                to="/cadastro"
-                className={`min-h-[44px] px-3.5 inline-flex items-center gap-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
-                  location.pathname === '/cadastro'
-                    ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-sm'
-                    : 'text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {isAuthenticated ? (
-                  <>
-                    <UserAvatar
-                      src={currentUser.avatar}
-                      name={currentUser.name}
-                      className="size-6"
-                      fallbackTextClassName="text-[10px]"
-                    />
-                    <span className="max-w-[110px] truncate">{currentUser.name}</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus size={17} />
-                    <span>Cadastros</span>
-                  </>
-                )}
-              </Link>
-
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -135,6 +119,34 @@ export function Layout() {
               >
                 {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
               </button>
+
+              {isAuthenticated ? (
+                <div
+                  aria-label={currentUser.name}
+                  title={currentUser.name}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl"
+                >
+                  <UserAvatar
+                    src={currentUser.avatar}
+                    name={currentUser.name}
+                    className="size-8 ring-2 ring-purple-200 dark:ring-purple-800"
+                    fallbackTextClassName="text-xs"
+                  />
+                </div>
+              ) : (
+                <Link
+                  to="/cadastro"
+                  aria-label="Cadastros"
+                  title="Cadastros"
+                  className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                    location.pathname === '/cadastro'
+                      ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-sm'
+                      : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <UserPlus size={20} />
+                </Link>
+              )}
             </div>
           </div>
         </div>

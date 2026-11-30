@@ -1,19 +1,62 @@
-import { Link } from 'react-router';
-import { Trophy, MapPin, Zap, Award, TrendingUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { Trophy, MapPin, Zap, Award, TrendingUp, CheckCircle2, X } from 'lucide-react';
 import { mockTracks } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { TrackLeaderboardAvatars } from '../components/TrackLeaderboardAvatars';
 import { UserAvatar } from '../components/UserAvatar';
 import { Leaderboard } from '../components/Leaderboard';
 
 export function Home() {
+  const location = useLocation();
   const { currentUser } = useAuth();
+  const routeNotice = (location.state as { accountNotice?: string } | null)?.accountNotice || null;
+  const [accountNotice, setAccountNotice] = useState<string | null>(routeNotice);
   const xpToNextLevel = ((currentUser.level + 1) * 1000) - currentUser.xp;
   const xpProgress = (currentUser.xp / ((currentUser.level + 1) * 1000)) * 100;
 
+  useEffect(() => {
+    if (routeNotice) {
+      setAccountNotice(routeNotice);
+    }
+  }, [routeNotice]);
+
+  useEffect(() => {
+    if (!accountNotice) return;
+    const timer = window.setTimeout(() => setAccountNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [accountNotice]);
+
   return (
     <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
+      <AnimatePresence>
+        {accountNotice && (
+          <motion.div
+            key="home-account-notice"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            role="status"
+            className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-sm text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2 font-bold shadow-sm"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 size={18} className="shrink-0" />
+              <span>{accountNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAccountNotice(null)}
+              aria-label="Fechar aviso"
+              className="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shrink-0"
+            >
+              <X size={15} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header com perfil */}
       <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl">
         <div className="flex items-center gap-3 sm:gap-4 mb-4">

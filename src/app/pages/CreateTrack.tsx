@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { MapPin, Mountain, Sunset, ArrowLeft, Footprints, Map as MapIcon } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { AnimatePresence, motion } from 'motion/react';
+import { MapPin, Mountain, Sunset, ArrowLeft, Footprints, Map as MapIcon, CheckCircle2, X } from 'lucide-react';
 import { MapPicker } from '../components/MapPicker';
 import { RunRecorder } from '../components/RunRecorder';
 import { addCustomTrack } from '../data/mockData';
@@ -10,7 +11,10 @@ type RouteCreationMode = 'map' | 'run';
 
 export function CreateTrack() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser } = useAuth();
+  const routeNotice = (location.state as { accountNotice?: string } | null)?.accountNotice || null;
+  const [accountNotice, setAccountNotice] = useState<string | null>(routeNotice);
   const [routeMode, setRouteMode] = useState<RouteCreationMode>('map');
   const [formData, setFormData] = useState({
     name: '',
@@ -23,6 +27,18 @@ export function CreateTrack() {
   const [routeError, setRouteError] = useState(false);
 
   const terrainOptions = ['Parque', 'Montanha', 'Praia', 'Urbano', 'Trilha', 'Pista'];
+
+  useEffect(() => {
+    if (routeNotice) {
+      setAccountNotice(routeNotice);
+    }
+  }, [routeNotice]);
+
+  useEffect(() => {
+    if (!accountNotice) return;
+    const timer = window.setTimeout(() => setAccountNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [accountNotice]);
 
   const handleModeChange = (mode: RouteCreationMode) => {
     if (mode === routeMode) return;
@@ -81,6 +97,33 @@ export function CreateTrack() {
   return (
     <div className="min-h-screen p-4 sm:p-6">
       <div className="max-w-2xl mx-auto">
+        <AnimatePresence>
+          {accountNotice && (
+            <motion.div
+              key="create-account-notice"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              role="status"
+              className="mb-4 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-sm text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2 font-bold shadow-sm"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 size={18} className="shrink-0" />
+                <span>{accountNotice}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccountNotice(null)}
+                aria-label="Fechar aviso"
+                className="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shrink-0"
+              >
+                <X size={15} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Header */}
         <div className="mb-5 sm:mb-6">
           <button
