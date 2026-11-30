@@ -336,6 +336,13 @@ export const allAchievements: Achievement[] = [
 ];
 
 const CUSTOM_TRACKS_STORAGE_KEY = 'runpace-custom-tracks';
+const CUSTOM_RUNS_STORAGE_KEY = 'runpace-custom-runs';
+
+function notifyDataUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('runpace-data-updated'));
+  }
+}
 
 try {
   if (typeof window !== 'undefined') {
@@ -353,24 +360,120 @@ try {
         }
       }
     }
+
+    const savedRunsRaw = window.localStorage.getItem(CUSTOM_RUNS_STORAGE_KEY);
+    if (savedRunsRaw) {
+      const savedRuns = JSON.parse(savedRunsRaw) as Run[];
+      if (Array.isArray(savedRuns)) {
+        for (const r of savedRuns.reverse()) {
+          if (!mockRuns.some((existing) => existing.id === r.id)) {
+            mockRuns.unshift({
+              ...r,
+              date: new Date(r.date),
+            });
+            const targetTrack = mockTracks.find((t) => t.id === r.trackId);
+            if (targetTrack) {
+              targetTrack.completions += 1;
+              if (!targetTrack.bestTime || r.time < targetTrack.bestTime) {
+                targetTrack.bestTime = Number(r.time.toFixed(2));
+              }
+            }
+          }
+        }
+      }
+    }
   }
 } catch {
   // Ignore invalid storage entries
 }
 
 export function addCustomTrack(track: Track): void {
-  mockTracks.unshift(track);
+  const initialRunners =
+    track.bestTime && track.bestTime > 0
+      ? [
+          {
+            id: `r-${track.id}`,
+            name: track.creatorName,
+            avatarUrl: mockUser.avatar,
+            time: track.bestTime,
+            rank: 1,
+          },
+        ]
+      : undefined;
+
+  const trackWithRunners: Track = {
+    ...track,
+    topRunners: track.topRunners || initialRunners,
+  };
+
+  mockTracks.unshift(trackWithRunners);
   try {
     if (typeof window !== 'undefined') {
       const savedRaw = window.localStorage.getItem(CUSTOM_TRACKS_STORAGE_KEY);
       const currentSaved: Track[] = savedRaw ? JSON.parse(savedRaw) : [];
       window.localStorage.setItem(
         CUSTOM_TRACKS_STORAGE_KEY,
-        JSON.stringify([track, ...currentSaved])
+        JSON.stringify([trackWithRunners, ...currentSaved])
       );
     }
   } catch {
     // Ignore storage quota errors
   }
+  notifyDataUpdated();
 }
 
+export function recordCompletedRun(params: {
+  runId: string;
+  trackId: string;
+  timeSeconds: number;
+  distanceKm: number;
+  calories: number;
+  avgHeartRate?: number;
+}): void {
+  const { runId, trackId, timeSeconds, distanceKm, calories, avgHeartRate } = params;
+  if (timeSeconds <= 0 || distanceKm <= 0) return;
+  if (mockRuns.some((r) => r.id === runId)) return;
+
+  const track = mockTracks.find((t) => t.id === trackId);
+  if (!track) return;
+
+  const timeMinutes = Number(Math.max(0.1, timeSeconds / 60).toFixed(2));
+  const avgPace = Number((timeMinutes / distanceKm).toFixed(2));
+  const avgSpeed = Number(((distanceKm / timeMinutes) * 60).toFixed(2));
+
+  const newRun: Run = {
+    id: runId,
+    trackId: track.id,
+    trackName: track.name,
+    userId: mockUser.id,
+    time: timeMinutes,
+    distance: Number(distanceKm.toFixed(2)),
+    date: new Date(),
+    xpEarned: Math.round(distanceKm * 50),
+    avgPace,
+    avgSpeed,
+    calories,
+    elevationGain: track.elevation || 0,
+    heartRateAvg: avgHeartRate || undefined,
+  };
+
+  mockRuns.unshift(newRun);
+  track.completions += 1;
+  if (!track.bestTime || timeMinutes < track.bestTime) {
+    track.bestTime = timeMinutes;
+  }
+
+  try {
+    if (typeof window !== 'undefined') {
+      const savedRaw = window.localStorage.getItem(CUSTOM_RUNS_STORAGE_KEY);
+      const currentSaved: Run[] = savedRaw ? JSON.parse(savedRaw) : [];
+      window.localStorage.setItem(
+        CUSTOM_RUNS_STORAGE_KEY,
+        JSON.stringify([newRun, ...currentSaved])
+      );
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+  notifyDataUpdated();
+}

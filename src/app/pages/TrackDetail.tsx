@@ -6,6 +6,7 @@ import {
   PacePoint,
   formatDurationLabel,
 } from '../components/PaceProgressChart';
+import { Leaderboard } from '../components/Leaderboard';
 
 export function TrackDetail() {
   const { id } = useParams();
@@ -160,46 +161,11 @@ export function TrackDetail() {
         />
 
         {/* Ranking */}
-        <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-md transition-colors">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h3 className="text-base sm:text-lg flex items-center gap-2 font-bold text-gray-900 dark:text-slate-100">
-              <Trophy className="shrink-0 text-amber-500 dark:text-amber-400" size={20} />
-              Top 3 Melhores Tempos
-            </h3>
-            {track.completions > 3 && (
-              <span className="text-xs bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 px-2.5 py-1 rounded-full font-medium whitespace-nowrap shrink-0">
-                +{track.completions - 3} corredores
-              </span>
-            )}
-          </div>
-          <div className="space-y-2.5 sm:space-y-3">
-            {(track.topRunners && track.topRunners.length > 0 ? track.topRunners : [
-              { id: '1', rank: 1, name: 'Speed Runner', time: track.bestTime || 35, avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
-              { id: '2', rank: 2, name: 'Runner Pro', time: (track.bestTime || 35) + 3, avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80' },
-              { id: '3', rank: 3, name: 'City Runner', time: (track.bestTime || 35) + 7, avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80' }
-            ]).map((runner) => {
-              const emoji = runner.rank === 1 ? '🥇' : runner.rank === 2 ? '🥈' : '🥉';
-              return (
-                <div key={runner.id} className="flex items-center justify-between gap-2 p-2.5 sm:p-3 bg-gray-50 dark:bg-slate-800/70 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <span className="text-lg sm:text-xl shrink-0">{emoji}</span>
-                    <img
-                      src={runner.avatarUrl}
-                      alt={runner.name}
-                      className="size-8 sm:size-9 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-900 shadow-xs"
-                      loading="lazy"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <span className="font-bold text-gray-900 dark:text-slate-100 block text-sm truncate">{runner.name}</span>
-                      <span className="text-xs text-gray-500 dark:text-slate-400">{runner.rank}º Colocado</span>
-                    </div>
-                  </div>
-                  <span className="text-purple-600 dark:text-purple-400 font-bold text-sm tabular-nums whitespace-nowrap shrink-0">{runner.time} min</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <Leaderboard
+          trackId={track.id}
+          showTrackFilter={false}
+          title="Melhores Tempos na Pista"
+        />
       </div>
     </div>
   );

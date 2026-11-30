@@ -4,6 +4,7 @@ import { mockUser, mockTracks } from '../data/mockData';
 import { motion } from 'motion/react';
 import { TrackLeaderboardAvatars } from '../components/TrackLeaderboardAvatars';
 import { UserAvatar } from '../components/UserAvatar';
+import { Leaderboard } from '../components/Leaderboard';
 
 export function Home() {
   const xpToNextLevel = ((mockUser.level + 1) * 1000) - mockUser.xp;
@@ -131,6 +132,9 @@ export function Home() {
           ))}
         </div>
       </div>
+
+      {/* Ranking de voltas mais rápidas */}
+      <Leaderboard limit={5} />
     </div>
   );
 }

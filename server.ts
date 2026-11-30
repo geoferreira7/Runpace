@@ -5,11 +5,50 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import type { FriendRunner, ChatGroup, ChatMessage, ChatStatePayload } from './src/app/types.ts';
+
+interface FriendRunner {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  level: number;
+  favoriteTerrain: string;
+  status: 'amigo' | 'sugestao';
+  roomId: string;
+}
+
+interface ChatGroup {
+  id: string;
+  name: string;
+  description: string;
+  trackName?: string;
+  memberIds: string[];
+  createdBy: string;
+  createdAt: string;
+  roomId: string;
+}
+
+interface ChatMessage {
+  id: string;
+  clientId?: string;
+  roomId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string;
+  text: string;
+  createdAt: string;
+}
+
+interface ChatStatePayload {
+  friends: FriendRunner[];
+  groups: ChatGroup[];
+  messagesByRoom: Record<string, ChatMessage[]>;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const STORE_DIR = path.join(__dirname, '.data');
+const STORE_DIR = process.env.K_SERVICE
+  ? '/tmp/runpace-data'
+  : path.join(__dirname, '.data');
 const STORE_FILE = path.join(STORE_DIR, 'chat-store.json');
 
 const CURRENT_USER_ID = '1';
@@ -246,7 +285,14 @@ async function startServer() {
     }
   };
 
+  wss.on('error', (err) => {
+    console.error('WebSocketServer error:', err);
+  });
+
   wss.on('connection', (ws) => {
+    ws.on('error', (err) => {
+      console.error('WebSocket client error:', err);
+    });
     ws.send(JSON.stringify({ type: 'init', payload: chatState }));
 
     ws.on('message', (rawData) => {
@@ -366,7 +412,14 @@ async function startServer() {
     });
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  const distDir = path.join(__dirname, 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  const isRunningViaTsx = process.execArgv.some((arg) => arg.includes('tsx'));
+  const isDev =
+    process.env.npm_lifecycle_event === 'dev' ||
+    (isRunningViaTsx && process.env.NODE_ENV === 'development' && !process.env.K_SERVICE);
+
+  if (isDev) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
@@ -376,17 +429,27 @@ async function startServer() {
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.join(__dirname, 'dist');
+  } else if (fs.existsSync(distIndex)) {
     app.use(express.static(distDir));
-    app.get('/{*splat}', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        return next();
+      }
+      res.sendFile(distIndex);
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.status(200).send('RunPace server running');
     });
   }
 
+  server.on('error', (err) => {
+    console.error('HTTP server error:', err);
+  });
+
   const port = Number(process.env.PORT) || 3000;
   server.listen(port, '0.0.0.0', () => {
-    console.log(`RunPace server running on http://0.0.0.0:${port}`);
+    console.log(`RunPace server running on http://0.0.0.0:${port} (mode=${isDev ? 'development' : 'production'})`);
   });
 }
 

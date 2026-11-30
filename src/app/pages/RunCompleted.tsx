@@ -1,6 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router';
 import { Trophy, MapPin, Timer, Zap, Heart, Flame, TrendingUp, Share2, Home } from 'lucide-react';
-import { mockTracks, mockRuns } from '../data/mockData';
+import { mockTracks, mockRuns, recordCompletedRun } from '../data/mockData';
 import { motion } from 'motion/react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTheme } from '../context/ThemeContext';
@@ -32,14 +33,28 @@ export function RunCompleted() {
     paceHistory: [],
   };
 
-  if (!track) {
-    return <div className="p-6 text-gray-900 dark:text-slate-100">Pista não encontrada</div>;
-  }
-
   const safeTime = runData.time || 0;
   const safeDistance = runData.distance || 0;
   const safeCalories = runData.calories || 0;
   const safeHeartRate = runData.avgHeartRate || 0;
+
+  const recordedRef = useRef(false);
+  useEffect(() => {
+    if (recordedRef.current || !track || safeTime <= 0 || safeDistance <= 0) return;
+    recordedRef.current = true;
+    recordCompletedRun({
+      runId: `run-${Date.now().toString(36)}`,
+      trackId: track.id,
+      timeSeconds: safeTime,
+      distanceKm: safeDistance,
+      calories: safeCalories,
+      avgHeartRate: safeHeartRate,
+    });
+  }, [track, safeTime, safeDistance, safeCalories, safeHeartRate]);
+
+  if (!track) {
+    return <div className="p-6 text-gray-900 dark:text-slate-100">Pista não encontrada</div>;
+  }
 
   const timeInMinutes = safeTime / 60;
   const pace = safeDistance > 0 ? timeInMinutes / safeDistance : 0;
