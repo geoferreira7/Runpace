@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, ReactNode } from 'react';
 import { ChatGroup, ChatMessage, ChatStatePayload, FriendRunner } from '../types';
-import { mockUser } from '../data/mockData';
+import { useAuth } from './AuthContext';
 
 interface CreateGroupInput {
   name: string;
@@ -33,6 +33,7 @@ function mergeMessages(existing: ChatMessage[], incoming: ChatMessage): ChatMess
 }
 
 export function ChatProvider({ children }: { children: ReactNode }) {
+  const { currentUser } = useAuth();
   const [friends, setFriends] = useState<FriendRunner[]>([]);
   const [groups, setGroups] = useState<ChatGroup[]>([]);
   const [messagesByRoom, setMessagesByRoom] = useState<Record<string, ChatMessage[]>>({});
@@ -41,6 +42,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const wsRef = useRef<WebSocket | null>(null);
   const activeRoomRef = useRef<string | null>(null);
+  const currentUserIdRef = useRef(currentUser.id);
+  currentUserIdRef.current = currentUser.id;
   const pendingEventsRef = useRef<string[]>([]);
   const reconnectTimerRef = useRef<number | null>(null);
 
@@ -124,7 +127,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             [msg.roomId]: mergeMessages(prev[msg.roomId] || [], msg),
           }));
 
-          if (msg.senderId !== mockUser.id && activeRoomRef.current !== msg.roomId) {
+          if (msg.senderId !== currentUserIdRef.current && activeRoomRef.current !== msg.roomId) {
             setUnreadByRoom((prev) => ({
               ...prev,
               [msg.roomId]: (prev[msg.roomId] || 0) + 1,
@@ -191,9 +194,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         id: clientId,
         clientId,
         roomId,
-        senderId: mockUser.id,
-        senderName: mockUser.name,
-        senderAvatar: mockUser.avatar,
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        senderAvatar: currentUser.avatar,
         text: trimmed,
         createdAt: new Date().toISOString(),
       };
@@ -206,20 +209,20 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       emitEvent('message:send', {
         clientId,
         roomId,
-        senderId: mockUser.id,
-        senderName: mockUser.name,
-        senderAvatar: mockUser.avatar,
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        senderAvatar: currentUser.avatar,
         text: trimmed,
       });
     },
-    [emitEvent]
+    [currentUser.avatar, currentUser.id, currentUser.name, emitEvent]
   );
 
   const createGroup = useCallback(
     (input: CreateGroupInput) => {
       const groupId = `g-${Date.now().toString(36)}`;
       const roomId = `group-${groupId}`;
-      const uniqueMembers = Array.from(new Set([mockUser.id, ...input.memberIds]));
+      const uniqueMembers = Array.from(new Set([currentUser.id, ...input.memberIds]));
 
       const optimisticGroup: ChatGroup = {
         id: groupId,
@@ -227,7 +230,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         description: input.description.trim() || 'Grupo de corrida criado no RunPace',
         trackName: input.trackName || undefined,
         memberIds: uniqueMembers,
-        createdBy: mockUser.id,
+        createdBy: currentUser.id,
         createdAt: new Date().toISOString(),
         roomId,
       };
@@ -241,12 +244,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         description: optimisticGroup.description,
         trackName: optimisticGroup.trackName,
         memberIds: uniqueMembers,
-        createdBy: mockUser.id,
+        createdBy: currentUser.id,
       });
 
       return roomId;
     },
-    [emitEvent]
+    [currentUser.id, emitEvent]
   );
 
   const addFriend = useCallback(

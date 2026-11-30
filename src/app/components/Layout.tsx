@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useOutlet } from 'react-router';
-import { Home, Map, Trophy, User, Plus, Moon, Sun, MessageCircle } from 'lucide-react';
+import { Home, Map, Trophy, User, Plus, Moon, Sun, MessageCircle, UserPlus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
+import { UserAvatar } from './UserAvatar';
 
 const navItems = [
   {
@@ -57,6 +59,7 @@ export function Layout() {
   const location = useLocation();
   const outlet = useOutlet();
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { currentUser, isAuthenticated } = useAuth();
   const { totalUnread } = useChat();
 
   const currentIndex = navItems.findIndex((item) => item.isActive(location.pathname));
@@ -96,15 +99,43 @@ export function Layout() {
               RunPace
             </h1>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={resolvedTheme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              title={resolvedTheme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/cadastro"
+                className={`min-h-[44px] px-3.5 inline-flex items-center gap-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                  location.pathname === '/cadastro'
+                    ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-sm'
+                    : 'text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {isAuthenticated ? (
+                  <>
+                    <UserAvatar
+                      src={currentUser.avatar}
+                      name={currentUser.name}
+                      className="size-6"
+                      fallbackTextClassName="text-[10px]"
+                    />
+                    <span className="max-w-[110px] truncate">{currentUser.name}</span>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={17} />
+                    <span>Cadastros</span>
+                  </>
+                )}
+              </Link>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={resolvedTheme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+                title={resolvedTheme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              >
+                {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              </button>
+            </div>
           </div>
         </div>
       </header>

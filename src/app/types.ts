@@ -1,11 +1,27 @@
 export interface User {
   id: string;
   name: string;
+  email?: string;
+  favoriteTerrain?: string;
+  weeklyGoalKm?: number;
+  createdAt?: string;
   level: number;
   xp: number;
   totalDistance: number;
   achievements: Achievement[];
   avatar: string;
+}
+
+export interface PublicRunner {
+  id: string;
+  name: string;
+  avatar: string;
+  favoriteTerrain: string;
+  level: number;
+  xp: number;
+  totalDistance: number;
+  weeklyGoalKm: number;
+  createdAt: string;
 }
 
 export interface TrackRunner {

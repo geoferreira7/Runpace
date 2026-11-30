@@ -10,6 +10,7 @@ import { RunningSession } from "./pages/RunningSession";
 import { RunCompleted } from "./pages/RunCompleted";
 import { RunHistory } from "./pages/RunHistory";
 import { Chat } from "./pages/Chat";
+import { Register } from "./pages/Register";
 
 export const router = createBrowserRouter([
   {
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
       { path: "chat", Component: Chat },
       { path: "chat/:roomId", Component: Chat },
       { path: "perfil", Component: Profile },
+      { path: "cadastro", Component: Register },
       { path: "correr/:id", Component: RunningSession },
       { path: "corrida-concluida/:id", Component: RunCompleted },
       { path: "historico", Component: RunHistory }

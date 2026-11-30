@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router';
 import { MapPin, Mountain, Sunset, ArrowLeft, Footprints, Map as MapIcon } from 'lucide-react';
 import { MapPicker } from '../components/MapPicker';
 import { RunRecorder } from '../components/RunRecorder';
-import { addCustomTrack, mockUser } from '../data/mockData';
+import { addCustomTrack } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
 
 type RouteCreationMode = 'map' | 'run';
 
 export function CreateTrack() {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [routeMode, setRouteMode] = useState<RouteCreationMode>('map');
   const [formData, setFormData] = useState({
     name: '',
@@ -65,8 +67,8 @@ export function CreateTrack() {
       distance: Number(parsedDistance.toFixed(2)),
       difficulty: formData.difficulty,
       terrain: formData.terrain,
-      creatorId: mockUser.id,
-      creatorName: mockUser.name,
+      creatorId: currentUser.id,
+      creatorName: currentUser.name,
       createdAt: new Date(),
       bestTime: bestTimeMinutes,
       completions: routeMode === 'run' ? 1 : 0,

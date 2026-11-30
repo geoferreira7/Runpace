@@ -50,8 +50,32 @@ const STORE_DIR = process.env.K_SERVICE
   ? '/tmp/runpace-data'
   : path.join(__dirname, '.data');
 const STORE_FILE = path.join(STORE_DIR, 'chat-store.json');
+const ACCOUNTS_FILE = path.join(STORE_DIR, 'accounts-store.json');
 
 const CURRENT_USER_ID = '1';
+const ALLOWED_TERRAINS = new Set(['Parque', 'Montanha', 'Praia', 'Urbano', 'Trilha', 'Pista']);
+
+interface RunnerAccountRecord {
+  id: string;
+  name: string;
+  email?: string;
+  passwordHash?: string;
+  avatar: string;
+  favoriteTerrain: string;
+  weeklyGoalKm: number;
+  level: number;
+  xp: number;
+  totalDistance: number;
+  createdAt: string;
+}
+
+interface SessionRecord {
+  userId: string;
+  expiresAt: number;
+}
+
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24;
+const sessions = new Map<string, SessionRecord>();
 
 function createSeedState(): ChatStatePayload {
   const friends: FriendRunner[] = [
@@ -255,6 +279,148 @@ function saveStore(data: ChatStatePayload): void {
 
 const chatState: ChatStatePayload = loadStore();
 
+function createSeedAccounts(): RunnerAccountRecord[] {
+  const baseDate = new Date('2026-01-15T08:00:00.000Z').toISOString();
+  return [
+    {
+      id: '1',
+      name: 'Runner Pro',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+      favoriteTerrain: 'Parque',
+      weeklyGoalKm: 35,
+      level: 12,
+      xp: 2450,
+      totalDistance: 145.8,
+      createdAt: baseDate,
+    },
+    ...chatState.friends.map((f) => ({
+      id: f.id,
+      name: f.name,
+      avatar: f.avatarUrl,
+      favoriteTerrain: f.favoriteTerrain,
+      weeklyGoalKm: 25,
+      level: f.level,
+      xp: f.level * 200,
+      totalDistance: Number((f.level * 11.4).toFixed(1)),
+      createdAt: baseDate,
+    })),
+  ];
+}
+
+function loadAccounts(): RunnerAccountRecord[] {
+  try {
+    if (fs.existsSync(ACCOUNTS_FILE)) {
+      const raw = fs.readFileSync(ACCOUNTS_FILE, 'utf-8');
+      const parsed = JSON.parse(raw) as RunnerAccountRecord[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (err) {
+    console.error('Erro ao carregar accounts-store.json, usando contas iniciais:', err);
+  }
+  const seed = createSeedAccounts();
+  saveAccounts(seed);
+  return seed;
+}
+
+function saveAccounts(accounts: RunnerAccountRecord[]): void {
+  try {
+    if (!fs.existsSync(STORE_DIR)) {
+      fs.mkdirSync(STORE_DIR, { recursive: true });
+    }
+    fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Erro ao salvar accounts-store.json:', err);
+  }
+}
+
+const accountsStore: RunnerAccountRecord[] = loadAccounts();
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split(':');
+  if (parts.length !== 2) return false;
+  const [salt, keyHex] = parts;
+  if (!salt || !keyHex) return false;
+  const expectedBuf = Buffer.from(keyHex, 'hex');
+  const actualBuf = crypto.scryptSync(password, salt, 64);
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
+function sanitizeAvatarUrl(rawUrl: unknown): string {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/')) return trimmed.slice(0, 500);
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString().slice(0, 500);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeTerrain(raw: unknown): string {
+  if (typeof raw === 'string' && ALLOWED_TERRAINS.has(raw.trim())) {
+    return raw.trim();
+  }
+  return 'Parque';
+}
+
+function toPublicRunner(acc: RunnerAccountRecord) {
+  return {
+    id: acc.id,
+    name: acc.name,
+    avatar: acc.avatar,
+    favoriteTerrain: acc.favoriteTerrain,
+    level: acc.level,
+    xp: acc.xp,
+    totalDistance: acc.totalDistance,
+    weeklyGoalKm: acc.weeklyGoalKm,
+    createdAt: acc.createdAt,
+  };
+}
+
+function toPrivateUser(acc: RunnerAccountRecord) {
+  return {
+    ...toPublicRunner(acc),
+    email: acc.email || '',
+  };
+}
+
+function issueSession(userId: string): string {
+  const token = crypto.randomBytes(32).toString('hex');
+  sessions.set(token, {
+    userId,
+    expiresAt: Date.now() + SESSION_TTL_MS,
+  });
+  return token;
+}
+
+function getAuthenticatedAccount(req: express.Request): RunnerAccountRecord | null {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) return null;
+  const token = header.slice('Bearer '.length).trim();
+  if (!token) return null;
+  const session = sessions.get(token);
+  if (!session) return null;
+  if (Date.now() > session.expiresAt) {
+    sessions.delete(token);
+    return null;
+  }
+  return accountsStore.find((a) => a.id === session.userId) || null;
+}
+
 function roomExists(roomId: string): boolean {
   if (chatState.groups.some((g) => g.roomId === roomId)) return true;
   if (chatState.friends.some((f) => f.roomId === roomId && f.status === 'amigo')) return true;
@@ -269,8 +435,144 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  app.get('/healthz', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
+  app.get('/_ah/health', (_req, res) => {
+    res.status(200).send('ok');
+  });
+
   app.get('/api/chat/state', (_req, res) => {
     res.json(chatState);
+  });
+
+  app.get('/api/runners', (_req, res) => {
+    res.json({
+      runners: accountsStore.map(toPublicRunner),
+    });
+  });
+
+  app.post('/api/auth/register', (req, res) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const favoriteTerrain = sanitizeTerrain(body.favoriteTerrain);
+    const weeklyGoalRaw = Number(body.weeklyGoalKm);
+    const weeklyGoalKm = Number.isFinite(weeklyGoalRaw)
+      ? Math.min(500, Math.max(1, Math.round(weeklyGoalRaw)))
+      : 20;
+    const avatar = sanitizeAvatarUrl(body.avatar);
+
+    if (name.length < 2 || name.length > 60) {
+      return res.status(400).json({ error: 'Informe um nome entre 2 e 60 caracteres.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
+      return res.status(400).json({ error: 'Informe um e-mail válido.' });
+    }
+    if (password.length < 6 || password.length > 128) {
+      return res.status(400).json({ error: 'A senha deve ter pelo menos 6 caracteres.' });
+    }
+    if (accountsStore.some((acc) => acc.email && acc.email.toLowerCase() === email)) {
+      return res.status(409).json({ error: 'Já existe um cadastro com este e-mail.' });
+    }
+
+    const id = `u-${crypto.randomUUID().slice(0, 8)}`;
+    const newAccount: RunnerAccountRecord = {
+      id,
+      name,
+      email,
+      passwordHash: hashPassword(password),
+      avatar,
+      favoriteTerrain,
+      weeklyGoalKm,
+      level: 1,
+      xp: 0,
+      totalDistance: 0,
+      createdAt: new Date().toISOString(),
+    };
+
+    accountsStore.unshift(newAccount);
+    saveAccounts(accountsStore);
+
+    const token = issueSession(newAccount.id);
+    return res.status(201).json({
+      token,
+      user: toPrivateUser(newAccount),
+      runner: toPublicRunner(newAccount),
+    });
+  });
+
+  app.post('/api/auth/login', (req, res) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Preencha e-mail e senha.' });
+    }
+
+    const account = accountsStore.find((acc) => acc.email && acc.email.toLowerCase() === email);
+    if (!account || !account.passwordHash || !verifyPassword(password, account.passwordHash)) {
+      return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
+    }
+
+    const token = issueSession(account.id);
+    return res.json({
+      token,
+      user: toPrivateUser(account),
+    });
+  });
+
+  app.get('/api/auth/me', (req, res) => {
+    const account = getAuthenticatedAccount(req);
+    if (!account) {
+      return res.status(401).json({ error: 'Sessão não autenticada.' });
+    }
+    return res.json({ user: toPrivateUser(account) });
+  });
+
+  app.put('/api/auth/profile', (req, res) => {
+    const account = getAuthenticatedAccount(req);
+    if (!account) {
+      return res.status(401).json({ error: 'Faça login para editar seu cadastro.' });
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const name = typeof body.name === 'string' ? body.name.trim() : account.name;
+    if (name.length < 2 || name.length > 60) {
+      return res.status(400).json({ error: 'O nome deve ter entre 2 e 60 caracteres.' });
+    }
+
+    account.name = name;
+    if (body.favoriteTerrain !== undefined) {
+      account.favoriteTerrain = sanitizeTerrain(body.favoriteTerrain);
+    }
+    if (body.weeklyGoalKm !== undefined) {
+      const goal = Number(body.weeklyGoalKm);
+      if (Number.isFinite(goal)) {
+        account.weeklyGoalKm = Math.min(500, Math.max(1, Math.round(goal)));
+      }
+    }
+    if (body.avatar !== undefined) {
+      account.avatar = sanitizeAvatarUrl(body.avatar);
+    }
+
+    saveAccounts(accountsStore);
+    return res.json({
+      user: toPrivateUser(account),
+      runner: toPublicRunner(account),
+    });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    const header = req.headers.authorization;
+    if (header && header.startsWith('Bearer ')) {
+      const token = header.slice('Bearer '.length).trim();
+      if (token) sessions.delete(token);
+    }
+    res.json({ ok: true });
   });
 
   const server = createServer(app);
@@ -420,7 +722,8 @@ async function startServer() {
     (isRunningViaTsx && process.env.NODE_ENV === 'development' && !process.env.K_SERVICE);
 
   if (isDev) {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(vitePkg);
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -432,20 +735,39 @@ async function startServer() {
   } else if (fs.existsSync(distIndex)) {
     app.use(express.static(distDir));
     app.use((req, res, next) => {
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api/')) {
+        return next();
+      }
+      res.sendFile(distIndex, (err) => {
+        if (err && !res.headersSent) {
+          res.status(500).end();
+        }
+      });
+    });
+  } else {
+    app.use((req, res, next) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         return next();
       }
-      res.sendFile(distIndex);
-    });
-  } else {
-    app.get('/', (_req, res) => {
       res.status(200).send('RunPace server running');
     });
   }
 
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+
   server.on('error', (err) => {
     console.error('HTTP server error:', err);
   });
+
+  const shutdown = () => {
+    wss.close(() => {
+      server.close(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 
   const port = Number(process.env.PORT) || 3000;
   server.listen(port, '0.0.0.0', () => {

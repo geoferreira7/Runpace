@@ -1,14 +1,16 @@
 import { Link } from 'react-router';
 import { Trophy, MapPin, Zap, Award, TrendingUp } from 'lucide-react';
-import { mockUser, mockTracks } from '../data/mockData';
+import { mockTracks } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
 import { motion } from 'motion/react';
 import { TrackLeaderboardAvatars } from '../components/TrackLeaderboardAvatars';
 import { UserAvatar } from '../components/UserAvatar';
 import { Leaderboard } from '../components/Leaderboard';
 
 export function Home() {
-  const xpToNextLevel = ((mockUser.level + 1) * 1000) - mockUser.xp;
-  const xpProgress = (mockUser.xp / ((mockUser.level + 1) * 1000)) * 100;
+  const { currentUser } = useAuth();
+  const xpToNextLevel = ((currentUser.level + 1) * 1000) - currentUser.xp;
+  const xpProgress = (currentUser.xp / ((currentUser.level + 1) * 1000)) * 100;
 
   return (
     <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
@@ -16,19 +18,19 @@ export function Home() {
       <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl">
         <div className="flex items-center gap-3 sm:gap-4 mb-4">
           <UserAvatar
-            src={mockUser.avatar}
-            name={mockUser.name}
+            src={currentUser.avatar}
+            name={currentUser.name}
             className="size-12 sm:size-14 shrink-0 ring-2 ring-white/40 shadow-md"
             fallbackTextClassName="text-lg sm:text-xl"
           />
           <div className="min-w-0 flex-1 flex items-center justify-between gap-2.5 sm:gap-4">
             <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
               <h2 className="text-[15px] sm:text-xl font-bold leading-tight truncate">
-                Olá, {mockUser.name}!
+                Olá, {currentUser.name}!
               </h2>
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-purple-100 font-bold tabular-nums">
                 <Zap size={14} className="shrink-0 text-yellow-300" />
-                <span>Nível {mockUser.level}</span>
+                <span>Nível {currentUser.level}</span>
               </div>
             </div>
             <Link 
@@ -43,8 +45,8 @@ export function Home() {
         {/* Barra de XP */}
         <div className="space-y-1.5 sm:space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">
-            <span className="font-bold whitespace-nowrap">{mockUser.xp} XP</span>
-            <span className="text-purple-100 text-right">{xpToNextLevel} XP para o nível {mockUser.level + 1}</span>
+            <span className="font-bold whitespace-nowrap">{currentUser.xp} XP</span>
+            <span className="text-purple-100 text-right">{xpToNextLevel} XP para o nível {currentUser.level + 1}</span>
           </div>
           <div className="h-3 bg-white/20 rounded-full overflow-hidden">
             <motion.div 
@@ -62,7 +64,7 @@ export function Home() {
         <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-md transition-colors">
           <div className="flex flex-col items-center text-center">
             <MapPin className="text-blue-600 dark:text-blue-400 mb-1.5 sm:mb-2" size={22} />
-            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{mockUser.totalDistance.toFixed(1)}</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{currentUser.totalDistance.toFixed(1)}</div>
             <div className="text-xs text-gray-600 dark:text-slate-400">km total</div>
           </div>
         </div>
@@ -70,7 +72,7 @@ export function Home() {
         <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-md transition-colors">
           <div className="flex flex-col items-center text-center">
             <Trophy className="text-yellow-600 dark:text-amber-400 mb-1.5 sm:mb-2" size={22} />
-            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{mockUser.achievements.length}</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{currentUser.achievements.length}</div>
             <div className="text-xs text-gray-600 dark:text-slate-400">conquistas</div>
           </div>
         </div>
@@ -78,7 +80,7 @@ export function Home() {
         <div className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-md transition-colors">
           <div className="flex flex-col items-center text-center">
             <Award className="text-purple-600 dark:text-purple-400 mb-1.5 sm:mb-2" size={22} />
-            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{mockUser.level}</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{currentUser.level}</div>
             <div className="text-xs text-gray-600 dark:text-slate-400">nível</div>
           </div>
         </div>

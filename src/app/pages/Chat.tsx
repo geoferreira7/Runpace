@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { useChat } from '../context/ChatContext';
-import { mockTracks, mockUser } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
+import { mockTracks } from '../data/mockData';
 import { UserAvatar } from '../components/UserAvatar';
 
 type FilterTab = 'todas' | 'grupos' | 'amizades';
@@ -27,6 +28,7 @@ function formatMessageTime(isoDate: string): string {
 export function Chat() {
   const { roomId } = useParams<{ roomId?: string }>();
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const {
     friends,
     groups,
@@ -103,7 +105,7 @@ export function Chat() {
           title: group.name,
           subtitle: `${group.memberIds.length} membros${group.trackName ? ` • ${group.trackName}` : ''}`,
           lastMessageText: lastMsg
-            ? `${lastMsg.senderId === mockUser.id ? 'Você' : lastMsg.senderName}: ${lastMsg.text}`
+            ? `${lastMsg.senderId === currentUser.id ? 'Você' : lastMsg.senderName}: ${lastMsg.text}`
             : group.description,
           lastTime: lastMsg ? formatMessageTime(lastMsg.createdAt) : '',
           unread: unreadByRoom[group.roomId] || 0,
@@ -124,7 +126,7 @@ export function Chat() {
           title: friend.name,
           subtitle: `Nível ${friend.level} • ${friend.favoriteTerrain}`,
           lastMessageText: lastMsg
-            ? `${lastMsg.senderId === mockUser.id ? 'Você' : friend.name}: ${lastMsg.text}`
+            ? `${lastMsg.senderId === currentUser.id ? 'Você' : friend.name}: ${lastMsg.text}`
             : 'Toque para iniciar a conversa',
           lastTime: lastMsg ? formatMessageTime(lastMsg.createdAt) : '',
           unread: unreadByRoom[friend.roomId] || 0,
@@ -141,7 +143,7 @@ export function Chat() {
           : [...groupEntries, ...friendEntries];
 
     return combined.sort((a, b) => b.sortTime - a.sortTime);
-  }, [activeFriends, filterTab, groups, messagesByRoom, searchQuery, unreadByRoom]);
+  }, [activeFriends, currentUser.id, filterTab, groups, messagesByRoom, searchQuery, unreadByRoom]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -406,7 +408,7 @@ export function Chat() {
                   </div>
                 ) : (
                   activeMessages.map((msg) => {
-                    const isMine = msg.senderId === mockUser.id;
+                    const isMine = msg.senderId === currentUser.id;
                     return (
                       <div
                         key={msg.id}
